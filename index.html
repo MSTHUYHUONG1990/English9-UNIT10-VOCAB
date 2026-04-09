@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English 9 - Unit 11 Quiz</title>
+
+<style>
+body{
+    font-family: Arial;
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+    margin:0;
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-top:20px;
+}
+h1{text-align:center;color:#0077cc}
+input{
+    padding:10px;
+    margin:5px;
+    width:45%;
+}
+button{
+    padding:10px 20px;
+    border:none;
+    background:#0077cc;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+}
+button:hover{background:#005fa3}
+.question{
+    padding:10px;
+    border-bottom:1px solid #ddd;
+}
+.correct{color:green}
+.wrong{color:red}
+.result{
+    background:#f0f8ff;
+    padding:15px;
+    border-radius:10px;
+}
+table{
+    width:100%;
+    border-collapse: collapse;
+    margin-top:20px;
+}
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+@media(max-width:600px){
+    input{width:100%}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="startScreen">
+    <h1>English 9 - Unit 11</h1>
+    <h3>Nhập thông tin</h3>
+    <input id="nameInput" placeholder="Họ tên">
+    <input id="classInput" placeholder="Lớp"><br><br>
+    <button onclick="startQuiz()">Bắt đầu</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none">
+    <h1>Bài trắc nghiệm</h1>
+    <form id="quizForm"></form>
+    <button onclick="submitQuiz()">Nộp bài</button>
+    <div id="result"></div>
+</div>
+
+<div class="container">
+    <h2>Bảng kết quả</h2>
+    <button onclick="clearTable()">Xóa bảng</button>
+    <table>
+        <thead>
+            <tr>
+                <th>STT</th>
+                <th>Họ tên</th>
+                <th>Lớp</th>
+                <th>Đúng</th>
+                <th>Điểm</th>
+                <th>Thời gian</th>
+            </tr>
+        </thead>
+        <tbody id="history"></tbody>
+    </table>
+</div>
+
+<script>
+// FIX: lấy phần tử đúng chuẩn
+const nameInput = document.getElementById("nameInput");
+const classInput = document.getElementById("classInput");
+const startScreen = document.getElementById("startScreen");
+const quizScreen = document.getElementById("quizScreen");
+const quizForm = document.getElementById("quizForm");
+const resultDiv = document.getElementById("result");
+const historyTable = document.getElementById("history");
+
+const questions = [
+{q:"be used for doing sth nghĩa là gì?", a:["được dùng để làm gì","đã quen với","đang làm","từng làm"], c:0},
+{q:"take photos nghĩa là gì?", a:["chụp ảnh","quay video","viết bài","vẽ"], c:0},
+{q:"shoot videos nghĩa là gì?", a:["quay video","chụp ảnh","học bài","xem phim"], c:0},
+{q:"take notes nghĩa là gì?", a:["ghi chú","đọc sách","nghe nhạc","viết thư"], c:0},
+{q:"rather than nghĩa là gì?", a:["thay vì","bởi vì","mặc dù","do đó"], c:0},
+{q:"make a connection nghĩa là gì?", a:["tạo kết nối","phá hủy","xây nhà","di chuyển"], c:0},
+{q:"interact with nghĩa là gì?", a:["tương tác với","tránh xa","chạy trốn","nghe"], c:0},
+{q:"conduct electricity nghĩa là gì?", a:["dẫn điện","cách điện","ngắt điện","tiêu thụ điện"], c:0},
+{q:"be harmful to nghĩa là gì?", a:["có hại","có ích","vô hại","quan trọng"], c:0},
+{q:"look out nghĩa là gì?", a:["coi chừng","nhìn vào","tìm kiếm","chờ đợi"], c:0},
+{q:"keep silent nghĩa là gì?", a:["giữ im lặng","nói nhiều","cười lớn","la hét"], c:0},
+{q:"that long? nghĩa là gì?", a:["lâu vậy sao?","ngắn vậy","rất dài","đi nhanh"], c:0},
+{q:"got it? nghĩa là gì?", a:["hiểu chưa?","có nó chưa","mất rồi","làm đi"], c:0},
+{q:"I got what you mean nghĩa là gì?", a:["tôi hiểu ý bạn","tôi không hiểu","tôi đồng ý","tôi phản đối"], c:0},
+{q:"lead to nghĩa là gì?", a:["dẫn đến","tránh","dừng lại","quay lại"], c:0},
+{q:"instead of nghĩa là gì?", a:["thay vì","bởi vì","trước khi","sau khi"], c:0},
+{q:"cheat on nghĩa là gì?", a:["gian lận","giúp đỡ","học tập","chơi"], c:0},
+{q:"at one’s fingertips nghĩa là gì?", a:["trong tầm tay","xa xôi","khó đạt","không có"], c:0},
+{q:"block out nghĩa là gì?", a:["ngăn chặn","mở ra","tăng lên","giảm xuống"], c:0}
+];
+
+function startQuiz(){
+    if(!nameInput.value || !classInput.value){
+        alert("Nhập đủ thông tin!");
+        return;
+    }
+    startScreen.style.display="none";
+    quizScreen.style.display="block";
+
+    let html="";
+    questions.forEach((q,i)=>{
+        html+=`<div class="question">
+        <b>Câu ${i+1}: ${q.q}</b><br>
+        ${q.a.map((ans,j)=>
+        `<label><input type="radio" name="q${i}" value="${j}"> ${String.fromCharCode(65+j)}. ${ans}</label><br>`
+        ).join("")}
+        </div>`;
+    });
+    quizForm.innerHTML=html;
+}
+
+function submitQuiz(){
+    let correct=0;
+    let detail="";
+
+    questions.forEach((q,i)=>{
+        let ans=document.querySelector(`input[name=q${i}]:checked`);
+        if(ans && Number(ans.value)===q.c){
+            correct++;
+            detail+=`<div class="correct">Câu ${i+1}: Đúng</div>`;
+        }else{
+            detail+=`<div class="wrong">Câu ${i+1}: Sai</div>`;
+        }
+    });
+
+    let score=(correct/19*10).toFixed(2);
+
+    resultDiv.innerHTML=`
+    <div class="result">
+    <h3>Kết quả</h3>
+    Đúng: ${correct}/19<br>
+    Điểm: ${score}<br><br>
+    ${detail}
+    <br>
+    <button onclick="location.reload()">Làm lại</button>
+    </div>`;
+
+    saveResult(correct,score);
+}
+
+function saveResult(correct,score){
+    let data=JSON.parse(localStorage.getItem("quiz"))||[];
+    data.push({
+        name: nameInput.value,
+        class: classInput.value,
+        correct,
+        score,
+        time:new Date().toLocaleString()
+    });
+    localStorage.setItem("quiz",JSON.stringify(data));
+    renderTable();
+}
+
+function renderTable(){
+    let data=JSON.parse(localStorage.getItem("quiz"))||[];
+    historyTable.innerHTML=data.map((d,i)=>`
+    <tr>
+        <td>${i+1}</td>
+        <td>${d.name}</td>
+        <td>${d.class}</td>
+        <td>${d.correct}</td>
+        <td>${d.score}</td>
+        <td>${d.time}</td>
+    </tr>`).join("");
+}
+
+function clearTable(){
+    localStorage.removeItem("quiz");
+    renderTable();
+}
+
+renderTable();
+</script>
+
+</body>
+</html>
